@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from folder_reader import read_text_files_summary, scan_folder
 from schemas import FolderScanRequest
 
+from tree_builder import build_file_tree
+
 from auth import (
     authenticate_user,
     create_access_token,
@@ -32,7 +34,7 @@ UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 app = FastAPI(
-    title="Day 19 - Reading Folders with pathlib"
+    title="Day 20 - File Tree Generator"
 )
 
 
@@ -275,6 +277,33 @@ def admin_scan_project_folder(
 
     return {
         "message": "Admin folder scan successful",
+        "admin": admin.username,
+        "result": result,
+    }
+
+@app.post("/folders/tree")
+def get_project_file_tree(
+    folder_data: FolderScanRequest,
+    current_user: User = Depends(get_current_user)
+):
+    result = build_file_tree(folder_data.folder_name)
+
+    return {
+        "message": "File tree generated successfully",
+        "generated_by": current_user.username,
+        "result": result,
+    }
+
+
+@app.post("/admin/folders/tree")
+def admin_get_project_file_tree(
+    folder_data: FolderScanRequest,
+    admin: User = Depends(require_admin)
+):
+    result = build_file_tree(folder_data.folder_name)
+
+    return {
+        "message": "Admin file tree generated successfully",
         "admin": admin.username,
         "result": result,
     }
